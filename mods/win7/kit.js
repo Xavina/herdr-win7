@@ -8,10 +8,37 @@
 import { div, image, svg, PathBuilder, Background } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { openFxq } from "./fxq.js";
+import { setLang, t, tmenu } from "./i18n.js";
 import { panes, spaces, focused, shared, setShared, openOverlay, closeOverlay, run, settings } from "herdr";
 
 export const A = "mods/win7";
 export const FONT = "Microsoft YaHei UI";
+
+// Advances of FONT in 1/1000 em for the characters ASCII 32 to 126 (Spanish
+// accents count as their base letter), to size boxes to what they hold.
+const ADVANCE = [
+  296, 313, 436, 638, 586, 890, 870, 256, 334, 334, 455, 742, 241, 433, 241, 427, 586, 586, 586, 586, 586, 586, 586, 586, 586, 586,
+  241, 241, 742, 742, 742, 483, 1031, 704, 627, 669, 762, 550, 531, 744, 773, 294, 396, 635, 513, 977, 813, 815, 612, 815, 653, 577,
+  573, 747, 676, 1018, 645, 604, 620, 334, 416, 334, 742, 448, 295, 553, 639, 501, 640, 567, 347, 640, 616, 266, 267, 544, 266, 937,
+  616, 636, 639, 640, 382, 463, 373, 616, 525, 790, 507, 529, 492, 334, 269, 334, 742,
+];
+const ACCENTED = "ÁÉÍÓÚÜÑáéíóúüñ";
+const PLAIN = "AEIOUUNaeiouun";
+const OTHER = { "¿": 483, "¡": 313, "×": 742, "·": 241, "…": 813, "—": 1080, "–": 540 };
+
+/** The width in px of `text` in FONT at `size` px: Chinese and fullwidth characters are 1 em, bold is about 6% wider. */
+export function textW(text, size = 12, bold = false) {
+  let em = 0;
+  for (const ch of String(text ?? "")) {
+    const k = ACCENTED.indexOf(ch);
+    const c = k >= 0 ? PLAIN.charCodeAt(k) : ch.codePointAt(0);
+    if (c >= 32 && c <= 126) em += ADVANCE[c - 32];
+    else if (c >= 0x2e80) em += 1000;
+    else em += OTHER[ch] ?? 700;
+  }
+  return (em * size * (bold ? 1.063 : 1)) / 1000;
+}
+
 export const STATE = "win7.windows";
 export const DESK = "win7.desk";
 export const TASKBAR = 40;
@@ -187,9 +214,9 @@ export function title(p) {
   if (!p) return "";
   const tab = tabOf(p);
   if (tab?.named) return tab.name;
-  const t = (p.title ?? "").trim();
-  if (t) return t;
-  return p.program?.shell ? "Windows PowerShell" : p.program?.name || "命令提示符";
+  const raw = (p.title ?? "").trim();
+  if (raw) return raw;
+  return p.program?.shell ? "Windows PowerShell" : p.program?.name || t("Command Prompt");
 }
 
 export const CAPTION = 30, CAPTION_MAX = 23, EDGE = 7;
@@ -297,12 +324,12 @@ export function syncWindows(reopen = false) {
   return live;
 }
 
-// ---- the Explorer window ("计算机"): spaces as drives, their terminals as folders
+// ---- the Explorer window ("Computer"): spaces as drives, their terminals as folders
 
 export const EXPLORER = "win7.explorer";
 export const EXPLORER_W = 820, EXPLORER_H = 540;
 
-/** Opens (or raises) Explorer. `at`: a space id to show, null for 计算机, undefined to stay where it was. */
+/** Opens (or raises) Explorer. `at`: a space id to show, null for Computer, undefined to stay where it was. */
 export function openExplorer(at, o = {}) {
   const rec = shared(EXPLORER) ?? {};
   const z = zoom();
@@ -328,7 +355,7 @@ export function closeExplorer() {
   setShared(EXPLORER, null);
 }
 
-// ---- the 斗地主 window: the table is ddz/table.js, the connection ddz/net.js (kept by the taskbar)
+// ---- the Dou Dizhu window: the table is ddz/table.js, the connection ddz/net.js (kept by the taskbar)
 
 export const GAME = "win7.game";
 export const GAME_W = 980, GAME_H = 690;
@@ -362,7 +389,7 @@ export function closeGame() {
 
 /**
  * Does what an item says: { run: [command, args] }, { show | min | max: terminal },
- * { close: [terminals] }, { explorer: space id | null }, { refresh: true }, { restoreAll: true }.
+ * { close: [terminals] }, { explorer: space id | null }, { lang: "en" | "es" | "zh" }, { refresh: true }, { restoreAll: true }.
  */
 export function perform(act) {
   if (!act) return;
@@ -370,7 +397,7 @@ export function perform(act) {
   if (act.explorer !== undefined) openExplorer(act.explorer);
   if (act.closeExplorer) closeExplorer();
   if (act.game) openGame();
-  // To the 斗地主 table (ddz/net.js reads this queue).
+  // To the Dou Dizhu table (ddz/net.js reads this queue).
   if (act.ddz) setShared("win7.ddz.out", [...(shared("win7.ddz.out") ?? []), act.ddz]);
   if (act.closeGame) closeGame();
   if (act.fxq) openFxq();
@@ -379,6 +406,7 @@ export function perform(act) {
     syncWindows(true);
     if (shared(EXPLORER)?.open) openExplorer();
   }
+  if (act.lang) setLang(act.lang);
   if (act.show) showWindow(act.show);
   if (act.min) minimizeWindow(act.min);
   if (act.max) toggleMax(act.max);
@@ -408,10 +436,18 @@ export function transient(el, overlay) {
     .on_mouse_down_out((_e, cx) => { closeOverlay(overlay); cx.notify(); });
 }
 
-/** A Win7 context menu: items [{ label, act, bold, disabled, icon, hint } | { sep: true }]. */
-export function openMenu(items, at, o = {}) {
+/** The size of a menu: `o.width` (210 by default), or wider when a translation's longest entry doesn't fit in it. */
+export function menuSize(items, o = {}) {
   const h = items.reduce((n, it) => n + (it.sep ? 7 : 24), 6);
-  const w = o.width ?? 210;
+  const nominal = o.width ?? 210;
+  // 48: the border, padding, icon gutter and a little air around the text (see menu.js).
+  const need = items.reduce((n, it) => (it.sep ? n : Math.max(n, 48 + textW(tmenu(it.label, it.acc), 12, it.bold) + (it.hint ? 12 + textW(it.hint) : 0))), 0);
+  return { w: need <= nominal ? nominal : Math.ceil(need * 1.03), h };
+}
+
+/** A Win7 context menu: items [{ label, act, acc, bold, disabled, checked, icon, hint } | { sep: true }]. `acc`: the accelerator letter Chinese Windows shows after the label. */
+export function openMenu(items, at, o = {}) {
+  const { w, h } = menuSize(items, o);
   const where = at?.above ? { x: at.above.x, y: Math.max(0, at.above.y - h) } : at;
   return openPopup("menu", w, h, where, { items });
 }

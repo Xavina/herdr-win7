@@ -5,8 +5,8 @@
 //   title    a window's title bar (each terminal is a window)
 //   edge     a window's side or bottom frame
 //   start    the Start menu
-//   explorer 计算机: spaces as drives, terminals as folders
-//   ddz      斗地主, a LAN card game (ddz/)
+//   explorer Computer: spaces as drives, terminals as folders
+//   ddz      Dou Dizhu, a LAN card game (ddz/)
 //   menu     a context menu
 //   dialog   the box asking before closing windows
 

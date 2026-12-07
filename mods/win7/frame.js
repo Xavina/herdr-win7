@@ -10,6 +10,7 @@ import {
   FONT, CAPTION, EDGE, icon, glossy, own, frost, windowSpot, windowSize, originOf, programIcon, terms, title, active, records,
   focusWindow, minimizeWindow, toggleMax, confirmClose, openMenu,
 } from "./kit.js";
+import { t as tr } from "./i18n.js";
 
 // The window glass's tint over the frosted wallpaper: in front, and behind.
 export const GLASS = ["#d9ebfa7a", "#a3c4e890"];
@@ -78,15 +79,15 @@ export default class TitleBar {
     const max = Boolean(p.max ?? records()[t]?.max);
     const front = active() === t;
     const menu = (at) => openMenu([
-      { label: "还原(R)", act: { max: t }, disabled: !max },
-      { label: "最小化(N)", act: { min: t } },
-      { label: "最大化(X)", act: { max: t }, disabled: max },
+      { label: "Restore", acc: "R", act: { max: t }, disabled: !max },
+      { label: "Minimize", acc: "N", act: { min: t } },
+      { label: "Maximize", acc: "X", act: { max: t }, disabled: max },
       { sep: true },
-      { label: "关闭(C)", bold: true, hint: "Alt+F4", act: { close: [t] } },
+      { label: "Close", acc: "C", bold: true, hint: "Alt+F4", act: { close: [t] } },
     ], at, { width: 190 });
     const caps = captions(this, { id: `cap-${t}`, max, front, onMin: () => minimizeWindow(t), onMax: () => toggleMax(t), onClose: () => confirmClose([t]) });
     const label = div().px(6).py(1).rounded(9).bg(front ? "#ffffff42" : "#ffffff22")
-      .text_size(12).text_color(front ? "#000000" : "#2e3a46").truncate().child(title(pane) || "命令提示符");
+      .text_size(12).text_color(front ? "#000000" : "#2e3a46").truncate().child(title(pane) || tr("Command Prompt"));
     // The glass: live from the pointer while it moves over the bar (a drag), else from the remembered spot.
     const spot = windowSpot(t, max);
     const key = spot ? `${spot.x},${spot.y}` : "";
