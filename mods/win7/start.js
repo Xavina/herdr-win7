@@ -7,7 +7,7 @@ import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { props, home, knownAgents, spaces, shared, setShared, closeOverlay } from "herdr";
 import { FXQ, FXQ_ICON } from "./fxq.js";
-import { FONT, DESK, fill, frost, transient, own, icon, glyph, programIcon, terms, title, showWindow, perform, openMenu, asset, textW } from "./kit.js";
+import { FONT, DESK, TOPBAR, fill, frost, transient, own, icon, glyph, programIcon, terms, title, showWindow, perform, openMenu, asset, textW } from "./kit.js";
 import { t } from "./i18n.js";
 
 const LEFT_W = 252, START_H = 532;
@@ -191,7 +191,7 @@ export default class StartMenu {
         .child(this.glassButton("off-more", 22, glyph("arrow", 6, 8), () => {
           // Over the arrow: the menu's bottom row, START_H above the taskbar.
           const desk = shared(DESK);
-          const at = { x: LEFT_W + 97, y: Math.max(0, (desk?.h ?? 800) - 36) };
+          const at = { x: LEFT_W + 97, y: Math.max(0, TOPBAR + (desk?.h ?? 800) - 36) };
           closeOverlay(props()?.overlay);
           setShared("win7.start", { closed: Date.now() });
           openMenu([
@@ -220,7 +220,7 @@ export default class StartMenu {
     const desk = shared(DESK);
     const glass = div().absolute().top(22).left(0).right(0).bottom(0).rounded(6).overflow_hidden()
       .border_1().border_color("#0b1726e0").shadow_lg()
-      .child(frost(desk ? { x: 0, y: desk.h - START_H + 22 } : null, ["#3d648cb4", "#132b45d0"]))
+      .child(frost(desk ? { x: 0, y: TOPBAR + desk.h - START_H + 22 } : null, ["#3d648cb4", "#132b45d0"]))
       .child(div().absolute().top(0).left(0).w_full().h(60).bg("#ffffff10"))
       .child(div().absolute().top(0).left(0).size_full().rounded(5).border_1().border_color("#ffffff58"));
     return transient(div(), props()?.overlay).size_full().relative().font_family(FONT).text_size(12)

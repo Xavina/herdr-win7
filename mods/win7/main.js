@@ -2,6 +2,7 @@
 // overlays give each copy props { role }:
 //   desktop  the icons on the wallpaper
 //   taskbar  the Start orb, program buttons, notification area, clock
+//   caption  the glass bar over the desktop: minimize, maximize and close the whole window
 //   title    a window's title bar (each terminal is a window)
 //   edge     a window's side or bottom frame
 //   start    the Start menu
@@ -14,6 +15,7 @@ import { View, div } from "gpui-kit";
 import { props } from "herdr";
 import Desktop from "./desktop.js";
 import Taskbar from "./taskbar.js";
+import Caption from "./caption.js";
 import TitleBar, { Edge } from "./frame.js";
 import StartMenu from "./start.js";
 import Explorer from "./explorer.js";
@@ -21,7 +23,7 @@ import Table from "./ddz/table.js";
 import Menu from "./menu.js";
 import Dialog from "./dialog.js";
 
-const ROLES = { desktop: Desktop, taskbar: Taskbar, title: TitleBar, edge: Edge, start: StartMenu, explorer: Explorer, ddz: Table, menu: Menu, dialog: Dialog };
+const ROLES = { desktop: Desktop, taskbar: Taskbar, caption: Caption, title: TitleBar, edge: Edge, start: StartMenu, explorer: Explorer, ddz: Table, menu: Menu, dialog: Dialog };
 
 export default class Win7 extends View {
   init(p, cx) {

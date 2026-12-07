@@ -9,7 +9,7 @@ import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { knownAgents, nextCommand, spaces, panes, hc, shared, setShared, closeOverlay, run, settings, playSound, appHome, readTextFile, watchFolder } from "herdr";
 import {
-  A, FONT, DESK, TASKBAR, PLACES, fill, frost, own, icon, programIcon, terms, records, active, title,
+  A, FONT, DESK, TASKBAR, TOPBAR, PLACES, fill, frost, own, icon, programIcon, terms, records, active, title,
   syncWindows, showWindow, minimizeWindow, toggleWindow, openMenu, openPopup,
   EXPLORER, CLAUDE_SEEN, claudeTitle, openExplorer, minimizeExplorer,
   GAME, openGame, minimizeGame, perform,
@@ -129,7 +129,7 @@ export default class Taskbar {
     // The press that closed the menu (outside it) was on the orb: leave it closed.
     if (open?.closed && Date.now() - open.closed < 400) return;
     const d = this.desk();
-    const id = openPopup("start", startWidth(START_W), START_H, { x: 0, y: Math.max(0, (d?.h ?? 800) - START_H) });
+    const id = openPopup("start", startWidth(START_W), START_H, { x: 0, y: Math.max(0, TOPBAR + (d?.h ?? 800) - START_H) });
     setShared("win7.start", { id });
   }
 
@@ -187,7 +187,7 @@ export default class Taskbar {
         cx.stop_propagation();
         const d = this.desk();
         openMenu([{ label: "Windows Explorer", bold: true, act: { explorer: rec.space ?? null } }, { sep: true }, { label: "Close window", act: { closeExplorer: true } }],
-          { x: e.bounds ? Math.max(0, e.bounds.x) : 60, y: Math.max(0, (d?.h ?? 800) - 61) });
+          { x: e.bounds ? Math.max(0, e.bounds.x) : 60, y: Math.max(0, TOPBAR + (d?.h ?? 800) - 61) });
       })
       .on_click((_e, cx) => { if (rec.open && front === "explorer") minimizeExplorer(); else openExplorer(); cx.notify(); })
       .child(this.face(h_flex().w_full(), { hot, lit: hot || (rec.open && front === "explorer"), running: true, W: 168, H: TASKBAR - 4 })
@@ -237,7 +237,7 @@ export default class Taskbar {
     items.push({ label: "Close window", act: { close: [p.terminal] } });
     const d = this.desk();
     const h = items.reduce((n, it) => n + (it.sep ? 7 : 24), 6);
-    openMenu(items, { x: b ? Math.max(0, b.x) : 60, y: Math.max(0, (d?.h ?? 800) - h - 2) });
+    openMenu(items, { x: b ? Math.max(0, b.x) : 60, y: Math.max(0, TOPBAR + (d?.h ?? 800) - h - 2) });
   }
 
   // ---- the notification area
@@ -263,7 +263,7 @@ export default class Taskbar {
     const d = this.desk();
     const w = 240, h = 6 + 24 * LANGS.length;
     openMenu(LANGS.map((l) => ({ label: l.name, hint: l.tag, checked: l.id === lang(), act: { lang: l.id } })),
-      { x: Math.max(0, Math.min(b?.x ?? 0, (d?.w ?? 1280) - w - 2)), y: Math.max(0, (d?.h ?? 800) - h - 2) }, { width: w });
+      { x: Math.max(0, Math.min(b?.x ?? 0, (d?.w ?? 1280) - w - 2)), y: Math.max(0, TOPBAR + (d?.h ?? 800) - h - 2) }, { width: w });
   }
 
   tray(live) {
@@ -338,7 +338,7 @@ export default class Taskbar {
     const live = this.finished(syncWindows(), front);
     const d = this.desk();
     return h_flex().id("taskbar").relative().size_full().items_center().font_family(FONT)
-      .child(frost(d ? { x: 0, y: d.h } : null, TINT))
+      .child(frost(d ? { x: 0, y: TOPBAR + d.h } : null, TINT))
       .child(div().absolute().top(0).left(0).w_full().h(1).bg("#0a1522b0"))
       .child(div().absolute().top(1).left(0).w_full().h(1).bg("#ffffff50"))
       .child(div().absolute().top(2).left(0).w_full().h(TASKBAR / 2 - 2).bg("#ffffff10"))

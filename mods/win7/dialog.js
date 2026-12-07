@@ -4,7 +4,7 @@ import { div } from "gpui-kit";
 import { GLASS } from "./frame.js";
 import { h_flex, v_flex } from "gpui-base";
 import { props, run, shared, closeOverlay } from "herdr";
-import { DESK, TASKBAR, frost, glossy, own, icon, terms, title, FONT } from "./kit.js";
+import { DESK, TASKBAR, TOPBAR, frost, glossy, own, icon, terms, title, FONT } from "./kit.js";
 import { t } from "./i18n.js";
 
 export default class Dialog {
@@ -33,7 +33,7 @@ export default class Dialog {
     const ask = list.length === 1 ? t("Are you sure you want to close \"{title}\"?", { title: title(list[0]) }) : t("Are you sure you want to close these {n} windows?", { n: list.length });
     return v_flex().size_full().relative().font_family(FONT).text_size(12)
       .rounded(7).overflow_hidden().border_1().border_color("#101c2bd0").shadow_lg()
-      .child(frost(desk ? { x: (desk.w - 400) / 2, y: (desk.h + TASKBAR - 178) / 2 } : null, GLASS))
+      .child(frost(desk ? { x: (desk.w - 400) / 2, y: (desk.h + TOPBAR + TASKBAR - 178) / 2 } : null, GLASS))
       .child(div().absolute().top(0).left(0).size_full().rounded(6).border_1().border_color("#ffffffa0"))
       .child(h_flex().relative().h(30).flex_none().items_center().pl(10)
         .child(div().px(6).rounded(9).bg("#ffffff42").text_color("#000000").child(t("Close window")))

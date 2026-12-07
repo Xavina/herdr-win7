@@ -42,6 +42,8 @@ export function textW(text, size = 12, bold = false) {
 export const STATE = "win7.windows";
 export const DESK = "win7.desk";
 export const TASKBAR = 40;
+// The caption bar over the desktop (the layout's win7-caption block): the desktop starts this far down the window.
+export const TOPBAR = 30;
 
 export const zoom = () => Number(settings()?.zoom) || 1;
 /** An icon of this mod by name, or any image by its path in the home (another mod's). */
@@ -71,7 +73,7 @@ export const PLACES = "win7.places";
 function wallpaperBox() {
   const d = shared(DESK);
   if (!d) return null;
-  const W = d.w, H = d.h + TASKBAR;
+  const W = d.w, H = d.h + TOPBAR + TASKBAR;
   const s = Math.max(W / 1920, H / 1080);
   return { x: (W - 1920 * s) / 2, y: (H - 1080 * s) / 2, w: 1920 * s, h: 1080 * s };
 }
@@ -88,9 +90,9 @@ export function frost(at, tint = ["#cfe3f6a8", "#a6c6e8b0"]) {
   return layer.child(fill(tint[0], tint[1]));
 }
 
-/** A window's top left in the app window: maximized at 0,0, else its remembered spot. */
+/** A window's top left in the app window: maximized at the desktop's corner, else its remembered spot. */
 export function windowSpot(t, max) {
-  if (max) return { x: 0, y: 0 };
+  if (max) return { x: 0, y: TOPBAR };
   // Herdr keeps where a window was dropped; before its first drop, where it opened.
   const p = shared(PLACES)?.[`win7:${t}`];
   if (p) return { x: p[0], y: p[1] };
@@ -103,7 +105,7 @@ export function windowSpot(t, max) {
 export function windowSize(max) {
   const d = shared(DESK);
   if (!d) return null;
-  return max ? { w: d.w, h: d.h } : { w: Math.floor(d.w * 0.6), h: Math.floor((d.h + TASKBAR) * 0.62) };
+  return max ? { w: d.w, h: d.h } : { w: Math.floor(d.w * 0.6), h: Math.floor((d.h + TOPBAR + TASKBAR) * 0.62) };
 }
 
 /** An element's top left in the window, from a pointer event over it. */
@@ -245,9 +247,9 @@ function frame(t, max) {
 function spec(t, max, slot) {
   const z = zoom();
   const desk = shared(DESK);
-  if (max) return { kind: "window", frame: "none", width: desk ? desk.w / z : 1, height: desk ? desk.h / z : 0.95, at: { x: 0, y: 0 }, layout: frame(t, true) };
+  if (max) return { kind: "window", frame: "none", width: desk ? desk.w / z : 1, height: desk ? desk.h / z : 0.95, at: { x: 0, y: TOPBAR }, layout: frame(t, true) };
   const n = slot % 8;
-  return { kind: "window", frame: "none", key: `win7:${t}`, width: 0.6, height: 0.62, at: { x: 150 + n * 30, y: 30 + n * 28 }, layout: frame(t, false) };
+  return { kind: "window", frame: "none", key: `win7:${t}`, width: 0.6, height: 0.62, at: { x: 150 + n * 30, y: TOPBAR + 30 + n * 28 }, layout: frame(t, false) };
 }
 
 function nextSlot(all) {
@@ -336,10 +338,11 @@ export function openExplorer(at, o = {}) {
   const max = o.max ?? rec.max ?? false;
   const d = shared(DESK);
   if (rec.id && (rec.max || max)) closeOverlay(rec.id);
+  const spot = { x: 260, y: TOPBAR + 70 };
   const id = openOverlay(max
-    ? { mod: "win7", kind: "window", frame: "none", width: d ? d.w / z : 1, height: d ? d.h / z : 0.95, at: { x: 0, y: 0 }, props: { role: "explorer", max: true } }
-    : { mod: "win7", kind: "window", frame: "none", key: "win7:explorer", width: EXPLORER_W / z, height: EXPLORER_H / z, at: { x: 260, y: 70 }, props: { role: "explorer" } });
-  setShared(EXPLORER, { ...rec, id, open: true, max, at: { x: 260, y: 70 }, space: at === undefined ? rec.space ?? null : at });
+    ? { mod: "win7", kind: "window", frame: "none", width: d ? d.w / z : 1, height: d ? d.h / z : 0.95, at: { x: 0, y: TOPBAR }, props: { role: "explorer", max: true } }
+    : { mod: "win7", kind: "window", frame: "none", key: "win7:explorer", width: EXPLORER_W / z, height: EXPLORER_H / z, at: spot, props: { role: "explorer" } });
+  setShared(EXPLORER, { ...rec, id, open: true, max, at: spot, space: at === undefined ? rec.space ?? null : at });
   raise("explorer");
 }
 
@@ -366,10 +369,11 @@ export function openGame(o = {}) {
   const max = o.max ?? rec.max ?? false;
   const d = shared(DESK);
   if (rec.id && (rec.max || max)) closeOverlay(rec.id);
+  const spot = { x: 180, y: TOPBAR + 20 };
   const id = openOverlay(max
-    ? { mod: "win7", kind: "window", frame: "none", width: d ? d.w / z : 1, height: d ? d.h / z : 0.95, at: { x: 0, y: 0 }, props: { role: "ddz", max: true } }
-    : { mod: "win7", kind: "window", frame: "none", key: "win7:game", width: GAME_W / z, height: GAME_H / z, at: { x: 180, y: 20 }, props: { role: "ddz" } });
-  setShared(GAME, { ...rec, id, open: true, max, at: { x: 180, y: 20 } });
+    ? { mod: "win7", kind: "window", frame: "none", width: d ? d.w / z : 1, height: d ? d.h / z : 0.95, at: { x: 0, y: TOPBAR }, props: { role: "ddz", max: true } }
+    : { mod: "win7", kind: "window", frame: "none", key: "win7:game", width: GAME_W / z, height: GAME_H / z, at: spot, props: { role: "ddz" } });
+  setShared(GAME, { ...rec, id, open: true, max, at: spot });
   raise("game");
 }
 
@@ -383,6 +387,33 @@ export function closeGame() {
   const rec = shared(GAME);
   if (rec?.id) closeOverlay(rec.id);
   setShared(GAME, null);
+}
+
+// ---- the desktop changed size
+
+/** Opens a window again where it is: a terminal's id, "explorer" or "game". */
+function reopen(t, o = {}) {
+  if (t === "explorer") openExplorer(undefined, o);
+  else if (t === "game") openGame(o);
+  else showWindow(t, o);
+}
+
+/**
+ * The Herdr window was maximized, restored or resized, so the desktop is a new
+ * size: maximized windows were opened at the old one, so open them again at the
+ * new one. The window in front goes last, to stay in front (and keep the keyboard).
+ */
+export function refitWindows() {
+  const open = [
+    ...Object.entries(records()).filter(([, r]) => r?.open).map(([t, r]) => [t, r.max]),
+    ...(shared(EXPLORER)?.open ? [["explorer", shared(EXPLORER).max]] : []),
+    ...(shared(GAME)?.open ? [["game", shared(GAME).max]] : []),
+  ];
+  const stale = open.filter(([, max]) => max).map(([t]) => t);
+  if (!stale.length) return;
+  const front = active();
+  for (const t of stale) if (t !== front) reopen(t, { focus: false });
+  if (open.some(([t]) => t === front)) reopen(front);
 }
 
 // ---- actions in props (menus and lists carry these, not functions)

@@ -27,7 +27,7 @@ const FACE = {
   dim: ["#ffffff58", "#ffffff28", "#ffffff0a", "#ffffff30"],
 };
 
-function streaks() {
+export function streaks() {
   const band = (x0, w, o) => window.paint_path(
     PathBuilder.fill().move_to(`${x0}%`, "0%").line_to(`${x0 + w}%`, "0%").line_to(`${x0 + w - 5}%`, "100%").line_to(`${x0 - 5}%`, "100%").close().build(),
     Background.linear_gradient(180, `#ffffff${o}`, "#ffffff00"),
@@ -37,7 +37,8 @@ function streaks() {
 
 /**
  * The caption buttons hanging from a window's top edge. `host` keeps which one
- * is hovered and pressed (its hot and down). o: { id, max, front, onMin, onMax, onClose }.
+ * is hovered and pressed (its hot and down). o: { id, max, front, onMin, onMax, onClose,
+ * tips? }, tips the tooltips: { min, max, restore, close }.
  */
 export function captions(host, o) {
   const h = o.max ? 19 : 20;
@@ -49,6 +50,7 @@ export function captions(host, o) {
     else face = down ? FACE.down : hot ? FACE.hot : o.front ? FACE.idle : FACE.dim;
     const glyph = close ? icon("ctl-close", 16, 13) : icon(kind === "restore" ? "ctl-restore" : `ctl-${kind}`, 14, 12);
     return own(div().id(`${o.id}-${kind}`)).relative().w(w).h(h - 1).flex_none().cursor_pointer()
+      .when(Boolean(o.tips), (el) => el.tooltip(o.tips[kind]))
       .when(!close, (el) => el.border_r(1).border_color("#24364ec0"))
       .on_hover((on, cx) => { host.hot = on ? kind : host.hot === kind ? null : host.hot; if (!on) host.down = null; cx.notify(); })
       .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); host.down = kind; cx.notify(); })

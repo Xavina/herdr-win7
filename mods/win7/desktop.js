@@ -1,12 +1,13 @@
 // The desktop: icons down the left (click selects, double-click opens), the
 // desktop menu on a right-click (Refresh blinks the icons and puts every window
 // back in step), and the desktop's size for maximized windows and the menus
-// over the taskbar.
+// over the taskbar. When that size changes (the Herdr window was maximized,
+// restored or resized) maximized windows are opened again at the new size.
 
 import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { shared, setShared } from "herdr";
-import { FONT, DESK, own, icon, shadowed, perform, openMenu } from "./kit.js";
+import { FONT, DESK, own, icon, shadowed, perform, openMenu, refitWindows } from "./kit.js";
 import { FXQ, FXQ_ICON } from "./fxq.js";
 import { t } from "./i18n.js";
 
@@ -68,9 +69,14 @@ export default class Desktop {
     });
     return v_flex().id("desktop").size_full().pt(6).pl(4).gap(10).font_family(FONT)
       .flex_wrap()
-      .on_size_change((size) => {
+      .on_size_change((size, cx) => {
         const d = shared(DESK);
-        if (!d || Math.abs(d.w - size.width) > 0.5 || Math.abs(d.h - size.height) > 0.5) setShared(DESK, { w: size.width, h: size.height });
+        if (!d || Math.abs(d.w - size.width) > 0.5 || Math.abs(d.h - size.height) > 0.5) {
+          setShared(DESK, { w: size.width, h: size.height });
+          // Dragging the window's edge reports many sizes: open the maximized windows again once it settles.
+          this.fit?.cancel();
+          this.fit = cx.timer.after(250, () => refitWindows());
+        }
       })
       .on_click((_e, cx) => { this.sel = null; cx.notify(); })
       .on_mouse_down("right", (e, cx) => { this.sel = null; openMenu(MENU, e.position, { width: 190 }); cx.notify(); })
