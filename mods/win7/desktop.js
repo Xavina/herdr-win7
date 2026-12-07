@@ -3,11 +3,14 @@
 // back in step), and the desktop's size for maximized windows and the menus
 // over the taskbar. When that size changes (the Herdr window was maximized,
 // restored or resized) maximized windows are opened again at the new size.
+// It also follows a window being resized (resize.js): it lives on while the
+// window's own views are replaced at every step of the drag.
 
 import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { shared, setShared } from "herdr";
 import { FONT, DESK, own, icon, shadowed, perform, openMenu, refitWindows } from "./kit.js";
+import { follow } from "./resize.js";
 import { FXQ, FXQ_ICON } from "./fxq.js";
 import { t } from "./i18n.js";
 
@@ -67,7 +70,7 @@ export default class Desktop {
         .child(icon(pic, 48))
         .child(div().w_full().text_center().text_size(12).line_height("15px").child(shadowed(t(label))));
     });
-    return v_flex().id("desktop").size_full().pt(6).pl(4).gap(10).font_family(FONT)
+    return follow(v_flex().id("desktop")).size_full().pt(6).pl(4).gap(10).font_family(FONT)
       .flex_wrap()
       .on_size_change((size, cx) => {
         const d = shared(DESK);

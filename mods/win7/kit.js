@@ -90,22 +90,40 @@ export function frost(at, tint = ["#cfe3f6a8", "#a6c6e8b0"]) {
   return layer.child(fill(tint[0], tint[1]));
 }
 
+/**
+ * The key a terminal's window opens under. Herdr puts a keyed window back where
+ * it was last dropped and ignores `at`, so a resize that moves the top left
+ * gives the window a key that was never dropped (placeWindow).
+ */
+export const keyOf = (t) => records()[t]?.key ?? `win7:${t}`;
+
+/**
+ * A terminal window's size in px (window px, as the pointer reports them) when
+ * it is not maximized: as dragged, else a share of the app window. Kept inside
+ * the desktop (the Herdr window may have shrunk). Null before the desktop has a size.
+ */
+function sizeOf(rec, d) {
+  if (!d) return null;
+  if (rec?.size) return { w: Math.min(rec.size.w, d.w), h: Math.min(rec.size.h, d.h) };
+  return { w: Math.floor(d.w * 0.6), h: Math.floor((d.h + TOPBAR + TASKBAR) * 0.62) };
+}
+
 /** A window's top left in the app window: maximized at the desktop's corner, else its remembered spot. */
 export function windowSpot(t, max) {
   if (max) return { x: 0, y: TOPBAR };
   // Herdr keeps where a window was dropped; before its first drop, where it opened.
-  const p = shared(PLACES)?.[`win7:${t}`];
+  const p = shared(PLACES)?.[keyOf(t)];
   if (p) return { x: p[0], y: p[1] };
   if (t === "explorer") return shared(EXPLORER)?.at ?? null;
   if (t === "game") return shared(GAME)?.at ?? null;
   return records()[t]?.at ?? null;
 }
 
-/** A window's size, as its overlay share of the app window. */
-export function windowSize(max) {
+/** A terminal window's size: the desktop's when maximized, else what it was opened at (its record keeps it). */
+export function windowSize(t, max) {
   const d = shared(DESK);
   if (!d) return null;
-  return max ? { w: d.w, h: d.h } : { w: Math.floor(d.w * 0.6), h: Math.floor((d.h + TOPBAR + TASKBAR) * 0.62) };
+  return max ? { w: d.w, h: d.h } : sizeOf(records()[t], d);
 }
 
 /** An element's top left in the window, from a pointer event over it. */
@@ -244,12 +262,25 @@ function frame(t, max) {
   };
 }
 
-function spec(t, max, slot) {
+/** The overlay of a terminal's window. `rec`: its record ({ slot, at, key, size }). */
+function spec(t, max, rec) {
   const z = zoom();
   const desk = shared(DESK);
-  if (max) return { kind: "window", frame: "none", width: desk ? desk.w / z : 1, height: desk ? desk.h / z : 0.95, at: { x: 0, y: TOPBAR }, layout: frame(t, true) };
-  const n = slot % 8;
-  return { kind: "window", frame: "none", key: `win7:${t}`, width: 0.6, height: 0.62, at: { x: 150 + n * 30, y: TOPBAR + 30 + n * 28 }, layout: frame(t, false) };
+  if (max) return { kind: "window", frame: "none", width: desk ? desk.w / z   : 1, height: desk ? desk.h / z : 0.95, at: { x: 0, y: TOPBAR }, layout: frame(t, true) };
+  const n = (rec.slot ?? 0) % 8;
+  // Until the desktop has a size the window is a share of the app window.
+  const size = sizeOf(rec, desk);
+  return {
+    kind: "window", frame: "none", key: rec.key ?? `win7:${t}`,
+    width: size ? size.w / z : 0.6, height: size ? size.h / z : 0.62,
+    at: rec.at ?? { x: 150 + n * 30, y: TOPBAR + 30 + n * 28 },
+    layout: frame(t, false),
+  };
+}
+
+/** A window's record once it is open as `s` (its overlay `id`): the size it has is kept, so its frame knows where its edges are. */
+function opened(rec, max, s, id) {
+  return { ...rec, id, open: true, max, at: max ? rec.at : s.at, size: max ? rec.size : sizeOf(rec, shared(DESK)) ?? rec.size };
 }
 
 function nextSlot(all) {
@@ -265,10 +296,29 @@ export function showWindow(t, o = {}) {
   const rec = all[t] ?? { slot: nextSlot(all) };
   const max = o.max ?? rec.max ?? false;
   if (rec.id && (rec.max || max !== Boolean(rec.max))) closeOverlay(rec.id);
-  const s = spec(t, max, rec.slot ?? 0);
+  const s = spec(t, max, rec);
   const id = openOverlay(s);
-  save({ ...records(), [t]: { ...rec, id, open: true, max, at: max ? rec.at : s.at } });
+  save({ ...records(), [t]: opened(rec, max, s, id) });
   if (o.focus !== false) focusWindow(t);
+}
+
+/**
+ * Moves and sizes a terminal's open window (a resize drag): `g` is { x, y, w, h }
+ * in window px. Overlays can't be changed in place, so the window is opened again.
+ * With the same key Herdr keeps where the window is, so that does for a resize
+ * that leaves the top left alone. A resize that moves it passes `key`, one that has
+ * never been dropped (so Herdr has no spot for it and opens it at `at`), and the old
+ * overlay is closed first. Returns whether the window was open to be placed.
+ */
+export function placeWindow(t, g, key) {
+  const rec = records()[t];
+  if (!rec?.open || rec.max) return false;
+  const next = { ...rec, size: { w: g.w, h: g.h }, at: { x: g.x, y: g.y }, ...(key ? { key } : {}) };
+  if (key && rec.id) closeOverlay(rec.id);
+  const s = spec(t, false, next);
+  const id = openOverlay(s);
+  save({ ...records(), [t]: opened(next, false, s, id) });
+  return true;
 }
 
 export function minimizeWindow(t) {
@@ -318,8 +368,9 @@ export function syncWindows(reopen = false) {
     const slot = rec?.slot ?? nextSlot(all);
     const max = rec?.max ?? false;
     if (rec?.id && max) closeOverlay(rec.id);
-    const s = spec(t, max, slot);
-    all[t] = { slot, max, open: true, id: openOverlay(s), at: max ? rec?.at : s.at };
+    const base = { ...rec, slot };
+    const s = spec(t, max, base);
+    all[t] = opened(base, max, s, openOverlay(s));
     changed = true;
   }
   if (changed) save(all);

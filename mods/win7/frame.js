@@ -1,15 +1,17 @@
 // A window's title bar: program icon and title on the glass, the caption
 // buttons hanging from the top edge (red close on the window in front).
 // Drag it to move the window, double-click to maximize, right-click for the
-// window menu. `edge` is the frame's bottom strip: glass only.
+// window menu. Its top edge and the frame's sides and bottom (`edge`) are
+// handles to resize the window (resize.js); the rest is glass.
 
 import { div, PathBuilder, Background } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { props } from "herdr";
 import {
-  FONT, CAPTION, EDGE, icon, glossy, own, frost, windowSpot, windowSize, originOf, programIcon, terms, title, active, records,
+  FONT, CAPTION, EDGE, zoom, icon, glossy, own, frost, windowSpot, windowSize, originOf, programIcon, terms, title, active, records,
   focusWindow, minimizeWindow, toggleMax, confirmClose, openMenu,
 } from "./kit.js";
+import { grips } from "./resize.js";
 import { t as tr } from "./i18n.js";
 
 // The window glass's tint over the frosted wallpaper: in front, and behind.
@@ -95,6 +97,8 @@ export default class TitleBar {
     const key = spot ? `${spot.x},${spot.y}` : "";
     if (key !== this.spotKey) { this.spotKey = key; this.live = null; }
     const at = this.live ?? (spot ? { x: spot.x + 1, y: spot.y + 1 } : null);
+    // A maximized window has nothing to resize; a restored one has handles on its top edge and its upper corners and sides.
+    const size = max ? null : windowSize(t, false);
     return h_flex().id(`cap-${t}`).relative().size_full().items_center().pl(max ? 6 : 8).pr(110)
       .when(!max, (el) => el.rounded_t(6)).overflow_hidden()
       .font_family(FONT)
@@ -116,11 +120,12 @@ export default class TitleBar {
       .child(h_flex().relative().min_w(0).items_center().gap(5).mt(max ? 0 : 1)
         .child(pane ? programIcon(pane.program, 16) : icon("cmd", 16))
         .child(div().min_w(0).child(label)))
-      .child(caps);
+      .child(caps)
+      .when(Boolean(size), (el) => el.children(grips(t, "title", size.w / zoom(), size.h / zoom())));
   }
 }
 
-/** A side or the bottom of a window's frame: glass, its outer highlight, the bottom corners. */
+/** A side or the bottom of a window's frame: glass, its outer highlight, the bottom corners, and the handles to resize the window. */
 export class Edge {
   init() {
     this.live = null;
@@ -129,7 +134,7 @@ export class Edge {
   render() {
     const p = props() ?? {};
     const spot = windowSpot(p.terminal, p.max);
-    const size = windowSize(p.max);
+    const size = windowSize(p.terminal, p.max);
     const key = spot ? `${spot.x},${spot.y}` : "";
     if (key !== this.spotKey) { this.spotKey = key; this.live = null; }
     let at = null;
@@ -151,6 +156,7 @@ export class Edge {
       .child(hi(div().absolute()).bg("#ffffff80"))
       .when(p.side === "b", (el) => el
         .child(div().absolute().top(0).bottom(0).left(0).w(1).bg("#ffffff80"))
-        .child(div().absolute().top(0).bottom(0).right(0).w(1).bg("#ffffff80")));
+        .child(div().absolute().top(0).bottom(0).right(0).w(1).bg("#ffffff80")))
+      .when(Boolean(size) && !p.max, (el) => el.children(grips(p.terminal, p.side, size.w / zoom(), size.h / zoom())));
   }
 }

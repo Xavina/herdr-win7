@@ -3,8 +3,8 @@
 //   desktop  the icons on the wallpaper
 //   taskbar  the Start orb, program buttons, notification area, clock
 //   caption  the glass bar over the desktop: minimize, maximize and close the whole window
-//   title    a window's title bar (each terminal is a window)
-//   edge     a window's side or bottom frame
+//   title    a window's title bar (each terminal is a window); its top edge resizes the window
+//   edge     a window's side or bottom frame, and the handles to resize it
 //   start    the Start menu
 //   explorer Computer: spaces as drives, terminals as folders
 //   ddz      Dou Dizhu, a LAN card game (ddz/)
